@@ -34,6 +34,7 @@ int assert_same(void *ptr1, void *ptr2, char *out_message)
 	return 0;
 }
 
+
 int assert_intequals(int expected, int actual, char *out_message)
 {
 	if (expected == actual) {
@@ -41,6 +42,17 @@ int assert_intequals(int expected, int actual, char *out_message)
 		return 1;
 	}
 	sprintf(out_message, "[FAIL]\n\tExpected: <%d>, Actual: <%d>", expected, actual);
+	return 0;
+}
+
+
+int assert_longequals(ssize_t expected, ssize_t actual, char *out_message)
+{
+	if (expected == actual) {
+		strcpy(out_message, "[OK]");
+		return 1;
+	}
+	sprintf(out_message, "[FAIL]\n\tExpected: <%ld>, Actual: <%ld>", expected, actual);
 	return 0;
 }
 
@@ -112,11 +124,37 @@ void case_test_of_ft_strcmp(char *tested0, char *tested1)
 
 	char result_message[100] = {0};
 	int expected = strcmp(tested0, tested1);
+	int expected_norm = expected == 0 ? 0 : expected / abs(expected);
 
 	int actual = ft_strcmp(tested0, tested1);
+	int actual_norm = actual == 0 ? 0 : actual / abs(actual);
 
-	assert_intequals(expected, actual, result_message);
-	printf("ft_strcmp('%s', '%s') == %d ? %s\n", tested0, tested1, expected, result_message);
+	assert_intequals(expected_norm, actual_norm, result_message);
+	char *expected_strrep;
+	switch (expected_norm)
+	{
+		case 0:
+		{
+			expected_strrep = "== 0";
+			break;
+		}
+		case 1:
+		{
+			expected_strrep = "> 0";
+			break;
+		}
+		case -1:
+		{
+			expected_strrep = "< 0";
+			break;
+		}
+		default:
+		{
+			expected_strrep = "UNEXPECTED EXPECTATION ON STRCMP";
+		}
+
+	}
+	printf("ft_strcmp('%s', '%s') %s ? %s\n", tested0, tested1, expected_strrep, result_message);
 }
 
 void case_test_of_ft_read(
@@ -135,9 +173,9 @@ void case_test_of_ft_read(
 	actual_return = ft_read(fd, out_buffer, size_read);
 	actual_error = errno;
 
-	assert_intequals(expect_return, actual_return, result_message);
+	assert_longequals(expect_return, actual_return, result_message);
 
-	printf("ft_read(%d, %p, %d) == %d ? %s\n",
+	printf("ft_read(%d, %p, %ld) == %ld ? %s\n",
 		   fd, out_buffer, size_read, expect_return, result_message);
 
 
@@ -167,7 +205,7 @@ void case_test_of_ft_write(
 	if (expect_return >= 0 && !is_safe_to_read_to_write_buffer)
 	{
 		return (void) printf(
-			"[ATTENTION] Invalid case_test_of_ft_write expect_return %d "
+			"[ATTENTION] Invalid case_test_of_ft_write expect_return %ld "
 			"is_safe_to_read_to_write_buffer %d",
 			expect_return, is_safe_to_read_to_write_buffer
 		);
@@ -181,13 +219,13 @@ void case_test_of_ft_write(
 	assert_intequals(expect_return, actual_return, result_message);
 	if (!is_safe_to_read_to_write_buffer)
 	{
-		printf("ft_write(%d, unsafe_read_buffer, %d) == %d ? %s\n",
+		printf("ft_write(%d, unsafe_read_buffer, %zu) == %ld ? %s\n",
 		   fd, to_write_size, expect_return, result_message);
 
 	}
 	else
 	{
-		printf("ft_write(%d, '%s', %d) == %d ? %s\n",
+		printf("ft_write(%d, '%s', %zu) == %ld ? %s\n",
 		   fd, to_write, to_write_size, expect_return, result_message);
 	}
 
