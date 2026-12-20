@@ -1,9 +1,5 @@
 	section .text
 
-	global add_one
-	global add
-
-
 add_one:
 
 	mov eax, edi
@@ -398,7 +394,7 @@ ft_calloc:
 
 
 
-
+        ;; register cheat-sheet https://gist.github.com/justinian/385c70347db8aca7ba93e87db90fc9a6  
 
 	;;  parameter order:  RDI, RSI, RDX, RCX, R8, R9,
 
