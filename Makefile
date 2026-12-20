@@ -5,6 +5,7 @@ FILE_FORMAT := elf64      # LINUX
 
 
 play: libasm.a main.c
+	etags main.c libasm.s
 	cc -g main.c -o play -L . -lasm
 
 libasm.a: libasm.o

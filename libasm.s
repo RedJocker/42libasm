@@ -52,13 +52,13 @@ ft_strlen:
 
 	.ret_strlen:
 	    ret
-	
+
 ;; ** strcpy
 
 ;;      char *strcpy(char *restrict dst, const char *restrict src);
 
-	
-;; DESCRIPTION        
+
+;; DESCRIPTION
 
 ;;        strcpy()
 ;;               This function copies the string pointed to by src, into a
@@ -76,7 +76,7 @@ ft_strlen:
 
 	global ft_strcpy
 
-	
+
 ft_strcpy:
 	xor rcx, rcx
 
@@ -84,12 +84,13 @@ ft_strcpy:
 	    mov dl,                  BYTE [rsi + rcx]
 	    mov BYTE [rdi + rcx],    dl
 	    cmp dl,                  0
-	     
+
 	    je .ret_strcpy
 	    inc rcx
 	    jmp .loop
 
 	.ret_strcpy:
+	    mov rax, rdi
 	    ret
 
 
@@ -99,7 +100,7 @@ ft_strcpy:
 
 ;;      int strcmp(const char *s1, const char *s2);
 
-;; DESCRIPTION   
+;; DESCRIPTION
 
 ;;        The strcmp() function compares the two strings s1 and s2, as if by
 ;;        calling memcmp(3).
@@ -108,7 +109,7 @@ ft_strcpy:
 
 ;;            memcmp(s1, s2, MIN(strlen(s1),strlen(s2))+1)
 
-;; RETURN VALUE       
+;; RETURN VALUE
 
 ;;        See memcmp(3).
 ;;        ...
@@ -126,13 +127,13 @@ ft_strcpy:
 
 	global ft_strcmp
 
-	
+
 ft_strcmp:
 	xor rcx, rcx
 
 	.loop:
 	    xor rax, rax
-	    xor rdx, rdx 
+	    xor rdx, rdx
 	    mov al,                  BYTE [rdi + rcx]
 	    mov dl,                  BYTE [rsi + rcx]
 	    cmp rax,                 rdx
@@ -154,7 +155,7 @@ ft_strcmp:
 
 ;; ** write (man 2 write)
 
-;; 	ssize_t write(int fd, const void buf[.count], size_t count);
+;;	ssize_t write(int fd, const void buf[.count], size_t count);
 
 ;; DESCRIPTION
 ;;        write() writes up to count bytes from the buffer starting at buf to the
@@ -211,18 +212,18 @@ ft_write:
 	ret
 	.write_error:
 	    neg rax
-            push rax
-            call __errno_location wrt ..plt
-            pop rcx
-            mov [rax], ecx
-            mov rax, -1
-            ret
+	    push rax
+	    call __errno_location wrt ..plt
+	    pop rcx
+	    mov [rax], ecx
+	    mov rax, -1
+	    ret
 
 
-	
+
 ;; ** read (man 2 read)
 
-;;      ssize_t read(int fd, void buf[.count], size_t count) 
+;;      ssize_t read(int fd, void buf[.count], size_t count)
 
 ;; DESCRIPTION
 ;;        read()  attempts to read up to count bytes from file descriptor fd into
@@ -256,7 +257,7 @@ ft_write:
 	extern __errno_location
 	global ft_read
 
-	
+
 ft_read:
 	mov rax, 0
 	syscall
@@ -265,13 +266,13 @@ ft_read:
 	ret
 	.read_error:
 	    neg rax
-            push rax
-            call __errno_location wrt ..plt
-            pop rcx
-            mov [rax], ecx
-            mov rax, -1
-            ret
-	
+	    push rax
+	    call __errno_location wrt ..plt
+	    pop rcx
+	    mov [rax], ecx
+	    mov rax, -1
+	    ret
+
 ;; ** strdup (man 3 strdup, you can call to malloc)
 
 ;;        char *strdup(const char *s);
@@ -290,16 +291,36 @@ ft_read:
 ;; ERRORS
 ;;        ENOMEM Insufficient memory available to allocate duplicate string.
 
+	extern malloc
 	global ft_strdup
 
-	
+
 ft_strdup:
+	push r12
+	push r13
+	mov r12, rdi
+
+	call ft_strlen
+	inc rax
+	mov r13, rax
+	;; r12 *in_buffer, r13 len
+
+	mov rdi, r13
+	call malloc wrt ..plt
+	;; rax out_buffer
+
+	mov rdi, rax
+	mov rsi, r12
+	call ft_strcpy
+
+	pop r13
+	pop r12
 	ret
 
 ;; ** calloc (man 3 calloc, you can call to malloc; you must detect and handle a size_t overflow in nmemb * size yourself, instead of relying on malloc to catch it)
 
 
-;;        
+;;
 ;;        void *calloc(size_t nmemb, size_t size);
 
 
@@ -342,9 +363,34 @@ ft_strdup:
 
 	global ft_calloc
 
-	
+
 ft_calloc:
-	ret
+	push r12
+	mov r12, rdi
+	mov rcx, rsi
+	imul r12, rcx
+	jo .ret_overflow
+
+	mov rdi, r12
+	call malloc wrt ..plt
+	mov rcx, 0
+	.loop:
+		cmp rcx, r12
+		jge .ret_ok
+		mov BYTE [rax + rcx], 0
+		inc rcx
+		jmp .loop
+
+	.ret_ok:
+		pop r12
+		ret
+
+	.ret_overflow:
+		call __errno_location wrt ..plt
+		mov WORD [rax], 12 ;; ENOMEN
+		mov rax, 0
+		pop r12
+		ret
 
 
 
@@ -353,19 +399,18 @@ ft_calloc:
 
 
 
-	
-    
+
 	;;  parameter order:  RDI, RSI, RDX, RCX, R8, R9,
 
-	
 
-        ;;  instruction list https://www.nasm.us/doc/nasmaf.html
 
-        ;;  saved registers: rbx, rsp, rbp, r12-r15 (if changed must be restored before return)
+	;;  instruction list https://www.nasm.us/doc/nasmaf.html
+
+	;;  saved registers: rbx, rsp, rbp, r12-r15 (if changed must be restored before return)
 
 	;;  syscall list https://github.com/las-nish/NASM-Assembly-Collection/blob/main/Linux%20System%20Call.MD
 ;; %rax | System call | %rdi            | %rsi            | %rdx
-;; 0 	| sys_read    | unsigned int fd | char *buf       | size_t count	
-;; 1 	| sys_write   | unsigned int fd | const char *buf | size_t count 	
+;; 0	| sys_read    | unsigned int fd | char *buf       | size_t count
+;; 1	| sys_write   | unsigned int fd | const char *buf | size_t count
 
 section .note.GNU-stack noalloc noexec nowrite progbits
